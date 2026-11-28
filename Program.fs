@@ -405,7 +405,7 @@ let main args =
     let pressure = conversions.pressureConversion uncovertedPressure
     let cutoffRadius = 0.34<nm> * 2.5
     let molecules = 200
-    let cycles = 20000
+    let cycles = 10000
     let initialBoxLength = 13.0<nm>
 
     let argonLjPotential =
@@ -427,8 +427,6 @@ let main args =
 
     let logDirectory = DirectoryInfo("/Users/iain/code/fsharp-advent-2026/logs")
 
-    let multiple = true
-    
     if args.Contains "multiple" then
         let simulations =
             seq {

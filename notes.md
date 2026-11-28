@@ -209,3 +209,22 @@ Not any faster with changes - not likely to be literally slower though
 |--------------- |---------- |------- |--------:|---------:|---------:|--------:|----------:|
 | MonteCarloLoop | 125       | 1000   | 6.406 s | 0.3082 s | 0.8942 s | 5.977 s | 149.73 KB |
 ```
+
+# 2026.11.28
+
+The following is `let deltaX = abs (this.X - other.X) % boxLength`
+
+```il
+      // [50 9 - 50 56]
+      IL_0018: ldarg.0      // this
+      IL_0019: ldfld        float64 BasicNpt/Position::Y@
+      IL_001e: ldarga.s     other
+      IL_0020: ldfld        float64 BasicNpt/Position::Y@
+      IL_0025: sub
+      IL_0026: stloc.3      // V_3
+      IL_0027: ldloc.3      // V_3
+      IL_0028: call         float64 [netstandard]System.Math::Abs(float64)
+      IL_002d: ldarg.2      // boxLength
+      IL_002e: rem
+      IL_002f: stloc.2      // deltaY
+```
