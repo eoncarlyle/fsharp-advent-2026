@@ -46,11 +46,14 @@ type Position =
 
 type Position with
     member this.pbcDisplacement(other: Position, boxLength: float<nm>) : float<nm> =
-        let deltaX = abs (this.X - other.X) % boxLength
-        let deltaY = abs (this.Y - other.Y) % boxLength
-        let deltaZ = abs (this.Z - other.Z) % boxLength
-
-        (deltaX * deltaX) + (deltaY * deltaY) + (deltaZ * deltaZ) |> sqrt
+        let inline minImage (d: float<nm>) =
+            let d = abs d % boxLength
+            min d (boxLength - d)
+            
+        let dx = minImage (this.X - other.X)
+        let dy = minImage (this.Y - other.Y)
+        let dz = minImage (this.Z - other.Z)
+        sqrt (dx * dx + dy * dy + dz * dz)
 
 type Positions = Position array
 
@@ -297,7 +300,7 @@ type NpTSimulation
 
     let maybeLogFileName =
         simulationGroupLabel
-        |> Option.map (fun label -> Path.Combine(logDirectory.FullName, $"{label}-{randomSeed}.log"))
+        |> Option.map (fun label -> Path.Combine(logDirectory.FullName, $"{label}_{randomSeed}.log"))
 
     let writeLog (line: String) =
         maybeLogFileName
@@ -398,58 +401,58 @@ let getThreadIndexBins (positions: Positions) (cores: int) =
 
 [<EntryPoint>]
 let main args =
-    let cores = 12
+    for pRatio in [0.5; 1.0; 1.5] do
+        for temperature in [250.0<K>; 300.0<K>; 350.0<K>] do
+            let uncovertedPressure = 101325.0<J / m^3> * pRatio
+            let pressure = conversions.pressureConversion uncovertedPressure
+            let cutoffRadius = 0.34<nm> * 2.5
+            let molecules = 150
+            let cycles = 10_000
+            let initialBoxLength = 13.0<nm>
 
-    let temperature = 300.0<K>
-    let uncovertedPressure = 101325.0<J / m^3>
-    let pressure = conversions.pressureConversion uncovertedPressure
-    let cutoffRadius = 0.34<nm> * 2.5
-    let molecules = 200
-    let cycles = 10000
-    let initialBoxLength = 13.0<nm>
+            let argonLjPotential =
+                LJPotentials(120.0 * temperature * kB, 0.34<nm>, cutoffRadius)
 
-    let argonLjPotential =
-        LJPotentials(120.0 * temperature * kB, 0.34<nm>, cutoffRadius)
+            let sc: SimulationConstants =
+                { Molecules = molecules
+                  Cycles = cycles
+                  InitialBoxLength = initialBoxLength
+                  Pressure = pressure
+                  Temperature = temperature
+                  MolecularPotential = argonLjPotential
+                  CutoffRadius = cutoffRadius
+                  MaximumTranslationMovement = 0.7<nm>
+                  MaximumVolumeLogChange = 0.0298 * 6.0
+                  MultiThreading = None
+                  StatisticsEvaluationInterval = 100
+                  FullStatisticsEvaluationCycles = cycles / 2 }
 
-    let sc: SimulationConstants =
-        { Molecules = molecules
-          Cycles = cycles
-          InitialBoxLength = initialBoxLength
-          Pressure = pressure
-          Temperature = temperature
-          MolecularPotential = argonLjPotential
-          CutoffRadius = cutoffRadius
-          MaximumTranslationMovement = 0.7<nm>
-          MaximumVolumeLogChange = 0.0298 * 6.0
-          MultiThreading = None
-          StatisticsEvaluationInterval = 100
-          FullStatisticsEvaluationCycles = cycles / 2 }
+            let logDirectory = DirectoryInfo("/Users/iain/code/fsharp-advent-2026/20261207")
 
-    let logDirectory = DirectoryInfo("/Users/iain/code/fsharp-advent-2026/logs")
+            if args.Contains "multiple" then
+                let simulations =
+                    seq {
+                        for randomSeed in 1000..1011 do
+                            Task.Run(fun () ->
+                                let pressureLabel = pRatio |> _.ToString() |> _.Replace(".", "-")
+                                let simulation =
+                                    NpTSimulation(sc, Some $"N{molecules}_{temperature}_{pressureLabel}", randomSeed, logDirectory)
 
-    if args.Contains "multiple" then
-        let simulations =
-            seq {
-                for randomSeed in 1000..1011 do
-                    Task.Run(fun () ->
-                        let simulation =
-                            NpTSimulation(sc, Some $"N{molecules}_{temperature}_{uncovertedPressure}", randomSeed, logDirectory)
+                                try
+                                    spacePositions molecules initialBoxLength |> simulation.monteCarloLoop |> ignore
+                                with e ->
+                                    Console.WriteLine $"Caught the following in seed {randomSeed}: {e}"
+                                    simulation.externalLog $"Simulation prematurely exited with: {e}"
+                                    ())
+                    }
 
-                        try
-                            spacePositions molecules initialBoxLength |> simulation.monteCarloLoop |> ignore
-                        with e ->
-                            Console.WriteLine $"Caught the following in seed {randomSeed}: {e}"
-                            simulation.externalLog $"Simulation prematurely exited with: {e}"
-                            ())
-            }
+                let results = (Task.WhenAll simulations).GetAwaiter().GetResult() 
+                ()
+            else
+                let randomSeed = 1000
+                let simulation =
+                    NpTSimulation(sc, None, randomSeed, logDirectory)
 
-        let results = (Task.WhenAll simulations).GetAwaiter().GetResult() 
-        ()
-    else
-        let randomSeed = 1000
-        let simulation =
-            NpTSimulation(sc, Some $"N{molecules}_{temperature}_{uncovertedPressure}", randomSeed, logDirectory)
-
-        spacePositions molecules initialBoxLength |> simulation.monteCarloLoop |> ignore 
+                spacePositions molecules initialBoxLength |> simulation.monteCarloLoop |> ignore 
 
     0

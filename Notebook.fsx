@@ -1,4 +1,5 @@
 #r "nuget: AngouriMath.FSharp"
+open System
 
 [<Measure>]
 type eV
@@ -27,7 +28,7 @@ let argonEpsilon = 120
 
 let argonSigma = 0.34<nm>
 
-let count = 200
+let count = 150
 
 let v0 = ((float count) * kB * 300.0<K>) / p1atm
 
@@ -43,3 +44,10 @@ let V0_n = v0 / 1.0<nm^3>
 //printfn "%O" (solutions "a" "2a = 10")    
 (solutions "lnv_max" $"{v'_n} = exp(ln({V0_n}) + lnv_max)").Evaled.ToString()
 // ~ 0.0298
+
+let getL p T = System.Math.Cbrt(((float count) * kB * T) / p / 1.0<nm^3>) * 1.0<nm>
+seq {
+    for pfac' in [0.5; 1.0; 1.5] do
+        for T' in [250.0<K>; 300.0<K>; 350.0<K>] do
+            $"pfac={pfac'}, T'={T'}, length={getL (pfac' * p1atm) T'}"
+} |> Seq.iter Console.WriteLine

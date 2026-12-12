@@ -228,3 +228,5 @@ The following is `let deltaX = abs (this.X - other.X) % boxLength`
       IL_002e: rem
       IL_002f: stloc.2      // deltaY
 ```
+
+Claude pointed out an obvious minimum image bug as well as a flipped sign
