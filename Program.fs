@@ -71,17 +71,16 @@ type Potentials =
 type LJPotentials(ε: float<eV>, σ: float<nm>, rCutoff: float<nm>) =
     interface Potentials with
         member this.Pairwise r : float<eV> =
-            4.0 * ε * ((pown (σ / r) 12) - (pown (σ / r) 6))
-        //let a = pown (σ / r) 6
-        //4.0 * ε * (a * a - a)
+            let a = pown (σ / r) 6
+            4.0 * ε * (a * a - a)
 
         member this.Tail numberDensity : float<eV> =
             let a = (8.0 / 3.0) * Math.PI * numberDensity * ε * (σ * σ * σ)
             // I'd be curious as to if this would make any difference:
             //let b = (σ/rCutoff) |> fun ratio -> (1.0/3.0)*(pown ratio 9) - (pown ratio 3)
-            let b = (1.0 / 3.0) * (pown (σ / rCutoff) 9) - (pown (σ / rCutoff) 3)
-            a * b
-        //0.0<eV>
+            let b = (pown (σ / rCutoff) 3)
+            let c = (1.0 / 3.0) * (b * b * b) - b
+            a * c
 
 [<Struct>]
 type MultithreadingConstants =
@@ -407,8 +406,8 @@ let main args =
             let pressure = conversions.pressureConversion uncovertedPressure
             let cutoffRadius = 0.34<nm> * 2.5
             let molecules = 150
-            let cycles = 10_000
-            let initialBoxLength = 13.0<nm>
+            let cycles = 2000 //10_000
+            let initialBoxLength = 20.0<nm>
 
             let argonLjPotential =
                 LJPotentials(120.0 * temperature * kB, 0.34<nm>, cutoffRadius)
@@ -421,18 +420,18 @@ let main args =
                   Temperature = temperature
                   MolecularPotential = argonLjPotential
                   CutoffRadius = cutoffRadius
-                  MaximumTranslationMovement = 0.7<nm>
-                  MaximumVolumeLogChange = 0.0298 * 6.0
+                  MaximumTranslationMovement = 0.5<nm> * 0.25
+                  MaximumVolumeLogChange = 0.0298 * 0.15
                   MultiThreading = None
                   StatisticsEvaluationInterval = 100
                   FullStatisticsEvaluationCycles = cycles / 2 }
 
-            let logDirectory = DirectoryInfo("/Users/iain/code/fsharp-advent-2026/20261207")
+            let logDirectory = DirectoryInfo("/Users/iain/code/fsharp-advent-2026/20261213")
 
             if args.Contains "multiple" then
                 let simulations =
                     seq {
-                        for randomSeed in 1000..1011 do
+                        for randomSeed in 1000..1007 do
                             Task.Run(fun () ->
                                 let pressureLabel = pRatio |> _.ToString() |> _.Replace(".", "-")
                                 let simulation =
