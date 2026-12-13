@@ -161,6 +161,8 @@ type SimulationStatistics(cycles: int) =
         boxLengthTimeseries[timeseriesCursor] <- boxLength
         timeseriesCursor <- timeseriesCursor + 1
 
+
+
 type NpTSimulation
     (sc: SimulationConstants, simulationGroupLabel: string option, randomSeed: int, logDirectory: DirectoryInfo) =
     let random = Random(randomSeed)
@@ -420,7 +422,7 @@ let main args =
                   Temperature = temperature
                   MolecularPotential = argonLjPotential
                   CutoffRadius = cutoffRadius
-                  MaximumTranslationMovement = 0.5<nm> * 0.25
+                  MaximumTranslationMovement = 0.5<nm> * 0.15
                   MaximumVolumeLogChange = 0.0298 * 0.15
                   MultiThreading = None
                   StatisticsEvaluationInterval = 100
