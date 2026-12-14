@@ -210,6 +210,15 @@ type NpTSimulation
             |> sc.MolecularPotential.Tail
 
         pairwise + moleculesF * tailInteractions
+        
+    let translate existingDimension rand boxLength =
+        let naiveTranslation =
+            (existingDimension + 2.0 * (rand - 0.5) * sc.MaximumTranslationMovement) % boxLength
+
+        if naiveTranslation < 0.0<nm> then
+            boxLength - naiveTranslation
+        else
+            naiveTranslation
 
     let translationalMcMove
         selectedMolIdx
@@ -221,22 +230,13 @@ type NpTSimulation
         let randY = random.NextDouble()
         let randZ = random.NextDouble()
 
-        let translate (existingDimension: float<nm>) (rand: float) =
-            let naiveTranslation =
-                (existingDimension + 2.0 * (rand - 0.5) * sc.MaximumTranslationMovement) % boxLength
-
-            if naiveTranslation < 0.0<nm> then
-                boxLength - naiveTranslation
-            else
-                naiveTranslation
-
         let originalMolecule = energyPositions.Positions[selectedMolIdx]
         let u0 = energyPositions.Energy
 
         let translatedMolecule =
-            { X = translate originalMolecule.X randX
-              Y = translate originalMolecule.Y randY
-              Z = translate originalMolecule.Z randZ }
+            { X = translate originalMolecule.X randX boxLength
+              Y = translate originalMolecule.Y randY boxLength
+              Z = translate originalMolecule.Z randZ boxLength}
 
         energyPositions.Positions[selectedMolIdx] <- translatedMolecule
         let u' = energy boxLength energyPositions.Positions
