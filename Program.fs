@@ -44,15 +44,15 @@ type Position =
       Y: float<nm>
       Z: float<nm> }
 
+let inline private minImage (boxLength: float<nm>) (d: float<nm>) =
+    let d = abs d % boxLength
+    min d (boxLength - d)
+
 type Position with
     member this.pbcDisplacement(other: Position, boxLength: float<nm>) : float<nm> =
-        let inline minImage (d: float<nm>) =
-            let d = abs d % boxLength
-            min d (boxLength - d)
-            
-        let dx = minImage (this.X - other.X)
-        let dy = minImage (this.Y - other.Y)
-        let dz = minImage (this.Z - other.Z)
+        let dx = minImage boxLength (this.X - other.X)
+        let dy = minImage boxLength (this.Y - other.Y)
+        let dz = minImage boxLength (this.Z - other.Z)
         sqrt (dx * dx + dy * dy + dz * dz)
 
 type Positions = Position array
@@ -409,7 +409,7 @@ let main args =
             let cutoffRadius = 0.34<nm> * 2.5
             let molecules = 150
             //let cycles = 8000
-            let cycles = 2000
+            let cycles = 500
             let initialBoxLength = 20.0<nm>
 
             let argonLjPotential =
