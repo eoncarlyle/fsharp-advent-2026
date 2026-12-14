@@ -408,7 +408,8 @@ let main args =
             let pressure = conversions.pressureConversion uncovertedPressure
             let cutoffRadius = 0.34<nm> * 2.5
             let molecules = 150
-            let cycles = 8000
+            //let cycles = 8000
+            let cycles = 2000
             let initialBoxLength = 20.0<nm>
 
             let argonLjPotential =
@@ -426,8 +427,8 @@ let main args =
                   MaximumVolumeLogChange = 0.0298 * 0.15
                   MultiThreading = None
                   StatisticsEvaluationInterval = 100
-                  FullStatisticsEvaluationCycles = 2000 }
-                  //FullStatisticsEvaluationCycles = cycles / 2 }
+                  //FullStatisticsEvaluationCycles = 2000 }
+                  FullStatisticsEvaluationCycles = cycles / 2 }
 
             let logDirectory = DirectoryInfo("/Users/iain/code/fsharp-advent-2026/20261213")
 
